@@ -8,10 +8,7 @@ function b64dec(s) {
     if (v < 0) continue;
     buf = (buf << 6) | v;
     bits += 6;
-    if (bits >= 8) {
-      bits -= 8;
-      out.push((buf >> bits) & 0xff);
-    }
+    if (bits >= 8) { bits -= 8; out.push((buf >> bits) & 0xff); }
   }
   return out;
 }
@@ -32,11 +29,7 @@ function b64enc(bytes) {
 function utf8dec(bytes) {
   var s = "";
   for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
-  try {
-    return decodeURIComponent(escape(s));
-  } catch (e) {
-    return s;
-  }
+  try { return decodeURIComponent(escape(s)); } catch (e) { return s; }
 }
 function utf8enc(str) {
   var s = unescape(encodeURIComponent(str));
@@ -44,16 +37,32 @@ function utf8enc(str) {
   for (var i = 0; i < s.length; i++) a.push(s.charCodeAt(i));
   return a;
 }
+function dropByText(root, words) {
+  (function walk(o, d) {
+    if (!o || typeof o !== "object" || d > 10) return;
+    if (Array.isArray(o)) {
+      for (var i = o.length - 1; i >= 0; i--) {
+        var s = JSON.stringify(o[i]);
+        var hit = false;
+        if (s && s.length < 2000) {
+          for (var k = 0; k < words.length; k++) {
+            if (s.indexOf(words[k]) >= 0) { hit = true; break; }
+          }
+        }
+        if (hit) o.splice(i, 1);
+        else walk(o[i], d + 1);
+      }
+      return;
+    }
+    Object.keys(o).forEach(function (k) { walk(o[k], d + 1); });
+  })(root, 0);
+  return root;
+}
 var url = $request.url;
 var raw = ($response.body || "").trim();
 var text = raw.charAt(0) === "{" ? raw : utf8dec(b64dec(raw));
 var j;
-try {
-  j = JSON.parse(text);
-} catch (e) {
-  $done({});
-  throw new Error("parse");
-}
+try { j = JSON.parse(text); } catch (e) { $done({}); throw new Error("parse"); }
 if (/availablesplashstrategies/.test(url)) {
   j.data = { ctx: { strategyMessages: [] } };
   j.ret = ["SUCCESS::调用成功"];
@@ -65,11 +74,9 @@ if (/mtop\.trip\.search\.hotword\.rax/.test(url)) {
   j.data = [];
 }
 if (/myzonemiscnew/.test(url) && j.data && j.data.newData) {
-  var nd = j.data.newData;
-  ["myWallet", "myZoneAssetToolVO", "myZoneToolExpandIcons",
-   "myZoneToolList", "myZoneToolV3", "sectionList", "h5IframeCards"].forEach(function (k) {
-    delete nd[k];
-  });
+  delete j.data.newData.myWallet;
+  delete j.data.newData.sectionList;
+  delete j.data.newData.h5IframeCards;
 }
 if (/traffic\.homepage\.gateway/.test(url) && j.data) {
   ["MARKETING", "MARKETING_BENEFIT", "activityChannel", "benefitSections"].forEach(function (k) {
@@ -77,18 +84,10 @@ if (/traffic\.homepage\.gateway/.test(url) && j.data) {
   });
 }
 if (/thirdscreen\.get/.test(url) && j.data) {
-  (function walk(o, d) {
-    if (!o || typeof o !== "object" || d > 10) return;
-    if (Array.isArray(o)) {
-      for (var i = o.length - 1; i >= 0; i--) {
-        var s = JSON.stringify(o[i]);
-        if (s && s.indexOf("看了又看") >= 0 && s.length < 2000) o.splice(i, 1);
-        else walk(o[i], d + 1);
-      }
-      return;
-    }
-    Object.keys(o).forEach(function (k) { walk(o[k], d + 1); });
-  })(j.data, 0);
+  dropByText(j.data, ["看了又看"]);
+}
+if (/mtop\.trip\.hotel\.recommend/.test(url) && j.data) {
+  dropByText(j.data, ["为你推荐", "天天特惠"]);
 }
 if (/ssif\.pattern\.home/.test(url) && j.data && j.data.hierarchy) {
   var hi = j.data.hierarchy;
