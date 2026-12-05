@@ -1,5 +1,5 @@
 #!name=飞猪去广告
-#!desc=移除开屏广告、「首页」猜你喜欢、推广位、「我的」页营销位、钱包、底部瀑布流、「搜索」页搜索发现与榜单、商品详情页底部看了又看、为你推荐
+#!desc=移除开屏广告、「首页」猜你喜欢、推广位、「我的」页营销位、底部瀑布流、「搜索」页搜索发现与榜单、商品详情页底部看了又看、为你推荐
 #!author=杏九
 #!tag=去广告
 #!icon=https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/58/6a/b3/586ab382-a1d2-3a9f-5dfb-611199e05415/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/512x512bb.jpg
@@ -12,10 +12,10 @@ DOMAIN-SUFFIX,log.mmstat.com,REJECT
 DOMAIN-SUFFIX,s-gm.mmstat.com,REJECT
 
 [Rewrite]
-request if  ~= /mtop\\.fliggy\\.recommend\\.common\\.guess\\.tab\\.feeds/ then reject_dict(200)
+request if ${url} ~= /mtop\.fliggy\.recommend\.common\.guess\.tab\.feeds/ then reject_dict(200)
 
 [Script]
-http-response ^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.(?:fliggy\.crm\.screen\.availablesplashstrategies|trip\.badge\.query|trip\.search\.hotword\.rax|trip\.my\.myzonemiscnew|trip\.traffic\.homepage\.gateway|fliggy\.traveldetail\.ultron\.detail\.thirdscreen\.get|trip\.hotel\.recommend|fliggy\.ssif\.pattern\.home)/1\.0 script-path=https://raw.githubusercontent.com/xingjiu29/Fliggy/refs/heads/main/Fliggy.js, requires-body=true, binary-body-mode=false, timeout=30, tag=飞猪去广告
+http-response ^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.(?:fliggy\.crm\.screen\.availablesplashstrategies|trip\.badge\.query|trip\.search\.hotword\.rax|fliggy\.traveldetail\.ultron\.detail\.thirdscreen\.get|trip\.hotel\.recommend|fliggy\.ssif\.pattern\.home)/1\.0 script-path=https://raw.githubusercontent.com/xingjiu29/Fliggy/refs/heads/main/Fliggy.js, requires-body=true, binary-body-mode=false, timeout=30, tag=飞猪去广告
 
 [MitM]
 hostname = acs.m.taobao.com
