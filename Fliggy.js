@@ -8,7 +8,10 @@ function b64dec(s) {
     if (v < 0) continue;
     buf = (buf << 6) | v;
     bits += 6;
-    if (bits >= 8) { bits -= 8; out.push((buf >> bits) & 0xff); }
+    if (bits >= 8) {
+      bits -= 8;
+      out.push((buf >> bits) & 0xff);
+    }
   }
   return out;
 }
@@ -29,7 +32,11 @@ function b64enc(bytes) {
 function utf8dec(bytes) {
   var s = "";
   for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
-  try { return decodeURIComponent(escape(s)); } catch (e) { return s; }
+  try {
+    return decodeURIComponent(escape(s));
+  } catch (e) {
+    return s;
+  }
 }
 function utf8enc(str) {
   var s = unescape(encodeURIComponent(str));
@@ -37,34 +44,51 @@ function utf8enc(str) {
   for (var i = 0; i < s.length; i++) a.push(s.charCodeAt(i));
   return a;
 }
-var BLOCK = [
+var TITLES = [
   "常用信息", "发票抬头", "我的挑战", "联订任务", "商家入驻",
-  "最高可借", "借钱精选", "我的钱包", "超值福利", "新人专",
-  "特价机票", "特价酒店", "飞猪榜单", "演出赛事", "爆款直播", "跨年",
-  "全国特价", "大牌乐", "热门榜单", "热搜榜"
+  "最高可借", "借钱精选", "我的钱包",
+  "超值福利", "飞猪新人大专区", "新人专区",
+  "天天特惠", "特价机票", "特价酒店", "飞猪榜单",
+  "演出赛事", "演出·赛事", "爆款直播", "抢直播爆款",
+  "看了又看"
 ];
-function isBlocked(obj) {
-  if (!obj || typeof obj !== "object") return false;
-  var s = JSON.stringify(obj);
-  if (s.length > 3000) return false;
-  for (var i = 0; i < BLOCK.length; i++) {
-    if (s.indexOf(BLOCK[i]) >= 0) return true;
+var TITLE_KEYS = ["title", "name", "text", "subTitle", "mainTitle", "cardTitle", "buttonText", "btnText"];
+function titleOf(o) {
+  if (!o || typeof o !== "object") return "";
+  for (var i = 0; i < TITLE_KEYS.length; i++) {
+    var v = o[TITLE_KEYS[i]];
+    if (typeof v === "string") {
+      var t = v.replace(/^\s+|\s+$/g, "");
+      if (t) return t;
+    }
+  }
+  return "";
+}
+function isTarget(o) {
+  var t = titleOf(o);
+  if (!t) return false;
+  for (var i = 0; i < TITLES.length; i++) {
+    if (t === TITLES[i]) return true;
   }
   return false;
 }
 function prune(o, depth) {
-  if (!o || typeof o !== "object" || depth > 12) return o;
+  if (!o || typeof o !== "object" || depth > 14) return o;
   if (Array.isArray(o)) {
     var arr = [];
     for (var i = 0; i < o.length; i++) {
-      if (isBlocked(o[i])) continue;
+      if (isTarget(o[i])) continue;
       arr.push(prune(o[i], depth + 1));
     }
     return arr;
   }
   Object.keys(o).forEach(function (k) {
-    if (isBlocked(o[k])) { delete o[k]; return; }
-    o[k] = prune(o[k], depth + 1);
+    var v = o[k];
+    if (Array.isArray(v)) {
+      o[k] = prune(v, depth + 1);
+    } else if (v && typeof v === "object") {
+      o[k] = prune(v, depth + 1);
+    }
   });
   return o;
 }
@@ -72,7 +96,12 @@ var url = $request.url;
 var raw = ($response.body || "").trim();
 var text = raw.charAt(0) === "{" ? raw : utf8dec(b64dec(raw));
 var j;
-try { j = JSON.parse(text); } catch (e) { $done({}); throw new Error("parse"); }
+try {
+  j = JSON.parse(text);
+} catch (e) {
+  $done({});
+  throw new Error("parse");
+}
 if (/availablesplashstrategies/.test(url)) {
   j.data = { ctx: { strategyMessages: [] } };
   j.ret = ["SUCCESS::调用成功"];
@@ -97,29 +126,8 @@ if (/ssif\.pattern\.home/.test(url) && j.data && j.data.hierarchy) {
       if (/guessyoulike|guess_you_like/i.test(k)) delete j.data.dataSourceResult[k];
     });
   }
-  j.data = prune(j.data, 0);
 }
-if (/mtop\.trip\.my\.myzonemiscnew/.test(url)) {
-  j.data = prune(j.data, 0);
-}
-if (/mtop\.trip\.traffic\.homepage\.gateway/.test(url)) {
-  var kill = /marketing|coupon|benefit|newuser|new_user|activity|gift/i;
-  (function strip(o, d) {
-    if (!o || typeof o !== "object" || d > 8) return;
-    if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) strip(o[i], d + 1); return; }
-    Object.keys(o).forEach(function (k) {
-      if (kill.test(k)) { delete o[k]; return; }
-      strip(o[k], d + 1);
-    });
-  })(j.data, 0);
-}
-if (/mtop\.fliggy\.guide\.pattern\.route/.test(url) && j.data) {
-  var drop = /coupon|new_user|newuser|poplayer|benefit/i;
-  Object.keys(j.data).forEach(function (k) {
-    if (drop.test(k)) delete j.data[k];
-  });
-}
-if (/mtop\.trip\.cheap\.flight\.suggest/.test(url)) {
+if (/myzonemiscnew|cheap\.flight\.suggest|thirdscreen\.get|guide\.pattern\.route|traffic\.homepage\.gateway/.test(url)) {
   j.data = prune(j.data, 0);
 }
 $done({ body: b64enc(utf8enc(JSON.stringify(j))) });
