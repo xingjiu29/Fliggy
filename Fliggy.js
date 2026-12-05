@@ -44,54 +44,6 @@ function utf8enc(str) {
   for (var i = 0; i < s.length; i++) a.push(s.charCodeAt(i));
   return a;
 }
-var TITLES = [
-  "常用信息", "发票抬头", "我的挑战", "联订任务", "商家入驻",
-  "最高可借", "借钱精选", "我的钱包",
-  "超值福利", "飞猪新人大专区", "新人专区",
-  "天天特惠", "特价机票", "特价酒店", "飞猪榜单",
-  "演出赛事", "演出·赛事", "爆款直播", "抢直播爆款",
-  "看了又看"
-];
-var TITLE_KEYS = ["title", "name", "text", "subTitle", "mainTitle", "cardTitle", "buttonText", "btnText"];
-function titleOf(o) {
-  if (!o || typeof o !== "object") return "";
-  for (var i = 0; i < TITLE_KEYS.length; i++) {
-    var v = o[TITLE_KEYS[i]];
-    if (typeof v === "string") {
-      var t = v.replace(/^\s+|\s+$/g, "");
-      if (t) return t;
-    }
-  }
-  return "";
-}
-function isTarget(o) {
-  var t = titleOf(o);
-  if (!t) return false;
-  for (var i = 0; i < TITLES.length; i++) {
-    if (t === TITLES[i]) return true;
-  }
-  return false;
-}
-function prune(o, depth) {
-  if (!o || typeof o !== "object" || depth > 14) return o;
-  if (Array.isArray(o)) {
-    var arr = [];
-    for (var i = 0; i < o.length; i++) {
-      if (isTarget(o[i])) continue;
-      arr.push(prune(o[i], depth + 1));
-    }
-    return arr;
-  }
-  Object.keys(o).forEach(function (k) {
-    var v = o[k];
-    if (Array.isArray(v)) {
-      o[k] = prune(v, depth + 1);
-    } else if (v && typeof v === "object") {
-      o[k] = prune(v, depth + 1);
-    }
-  });
-  return o;
-}
 var url = $request.url;
 var raw = ($response.body || "").trim();
 var text = raw.charAt(0) === "{" ? raw : utf8dec(b64dec(raw));
@@ -112,6 +64,32 @@ if (/mtop\.trip\.badge\.query/.test(url)) {
 if (/mtop\.trip\.search\.hotword\.rax/.test(url)) {
   j.data = [];
 }
+if (/myzonemiscnew/.test(url) && j.data && j.data.newData) {
+  var nd = j.data.newData;
+  ["myWallet", "myZoneAssetToolVO", "myZoneToolExpandIcons",
+   "myZoneToolList", "myZoneToolV3", "sectionList", "h5IframeCards"].forEach(function (k) {
+    delete nd[k];
+  });
+}
+if (/traffic\.homepage\.gateway/.test(url) && j.data) {
+  ["MARKETING", "MARKETING_BENEFIT", "activityChannel", "benefitSections"].forEach(function (k) {
+    delete j.data[k];
+  });
+}
+if (/thirdscreen\.get/.test(url) && j.data) {
+  (function walk(o, d) {
+    if (!o || typeof o !== "object" || d > 10) return;
+    if (Array.isArray(o)) {
+      for (var i = o.length - 1; i >= 0; i--) {
+        var s = JSON.stringify(o[i]);
+        if (s && s.indexOf("看了又看") >= 0 && s.length < 2000) o.splice(i, 1);
+        else walk(o[i], d + 1);
+      }
+      return;
+    }
+    Object.keys(o).forEach(function (k) { walk(o[k], d + 1); });
+  })(j.data, 0);
+}
 if (/ssif\.pattern\.home/.test(url) && j.data && j.data.hierarchy) {
   var hi = j.data.hierarchy;
   var st = hi.structure || {};
@@ -126,8 +104,5 @@ if (/ssif\.pattern\.home/.test(url) && j.data && j.data.hierarchy) {
       if (/guessyoulike|guess_you_like/i.test(k)) delete j.data.dataSourceResult[k];
     });
   }
-}
-if (/myzonemiscnew|cheap\.flight\.suggest|thirdscreen\.get|guide\.pattern\.route|traffic\.homepage\.gateway/.test(url)) {
-  j.data = prune(j.data, 0);
 }
 $done({ body: b64enc(utf8enc(JSON.stringify(j))) });
