@@ -73,14 +73,6 @@ if (/mtop\.trip\.badge\.query/.test(url)) {
 if (/mtop\.trip\.search\.hotword\.rax/.test(url)) {
   j.data = [];
 }
-if (/myzonemiscnew/.test(url) && j.data && j.data.newData) {
-  var nd = j.data.newData;
-  delete nd.sectionList;
-  delete nd.h5IframeCards;
-  delete nd.myZoneAssetToolVO;
-  delete nd.myZoneToolV3;
-  delete nd.myWallet;
-}
 if (/thirdscreen\.get/.test(url) && j.data) {
   dropByText(j.data, ["看了又看"]);
 }
