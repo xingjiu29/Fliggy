@@ -11,8 +11,11 @@ DOMAIN-SUFFIX,wgo.mmstat.com,REJECT
 DOMAIN-SUFFIX,log.mmstat.com,REJECT
 DOMAIN-SUFFIX,s-gm.mmstat.com,REJECT
 
+[Rewrite]
+request if  ~= /mtop\\.fliggy\\.recommend\\.common\\.guess\\.tab\\.feeds/ then reject_dict(200)
+
 [Script]
 http-response ^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.(?:fliggy\.crm\.screen\.availablesplashstrategies|trip\.badge\.query|trip\.search\.hotword\.rax|trip\.my\.myzonemiscnew|trip\.traffic\.homepage\.gateway|fliggy\.traveldetail\.ultron\.detail\.thirdscreen\.get|trip\.hotel\.recommend|fliggy\.ssif\.pattern\.home)/1\.0 script-path=https://raw.githubusercontent.com/xingjiu29/Fliggy/refs/heads/main/Fliggy.js, requires-body=true, binary-body-mode=false, timeout=30, tag=飞猪去广告
 
 [MitM]
-hostname = %APPEND% acs.m.taobao.com
+hostname = acs.m.taobao.com
