@@ -37,15 +37,14 @@ function utf8enc(str) {
   for (var i = 0; i < s.length; i++) a.push(s.charCodeAt(i));
   return a;
 }
-function dropByText(root, words, limit) {
-  if (!limit) limit = 2500;
+function dropByText(root, words) {
   (function walk(o, d) {
     if (!o || typeof o !== "object" || d > 10) return;
     if (Array.isArray(o)) {
       for (var i = o.length - 1; i >= 0; i--) {
         var s = JSON.stringify(o[i]);
         var hit = false;
-        if (s && s.length < limit) {
+        if (s && s.length < 2500) {
           for (var k = 0; k < words.length; k++) {
             if (s.indexOf(words[k]) >= 0) { hit = true; break; }
           }
@@ -58,26 +57,6 @@ function dropByText(root, words, limit) {
     Object.keys(o).forEach(function (k) { walk(o[k], d + 1); });
   })(root, 0);
   return root;
-}
-function removeByTitle(root, target) {
-  var removed = 0;
-  (function walk(o) {
-    if (!o || typeof o !== "object") return;
-    if (Array.isArray(o)) {
-      for (var i = o.length - 1; i >= 0; i--) {
-        var el = o[i];
-        if (el && typeof el === "object" && el.title === target) {
-          o.splice(i, 1);
-          removed++;
-        } else {
-          walk(el);
-        }
-      }
-      return;
-    }
-    Object.keys(o).forEach(function (k) { walk(o[k]); });
-  })(root);
-  return removed;
 }
 function bodyToString(bodyRaw) {
   if (bodyRaw === null || bodyRaw === undefined) return "";
@@ -116,7 +95,7 @@ if (/mtop\.trip\.search\.hotword\.rax/.test(url)) {
   j.data = [];
 }
 if (/thirdscreen\.get/.test(url) && j.data) {
-  removeByTitle(j.data, "看了又看");
+  dropByText(j.data, ["看了又看"]);
 }
 if (/ssif\.pattern\.home/.test(url) && j.data && j.data.hierarchy) {
   var hi = j.data.hierarchy;
