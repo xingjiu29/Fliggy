@@ -32,6 +32,8 @@ request if ${url} ~= /mtop\.trip\.tfsug\.sug\.list/ then reject_dict(200)
 request if ${url} ~= /mtop\.trip\.cheap\.flight\.suggest/ then reject_dict(200)
 request if ${url} ~= /mtop\.trip\.train\.searchranklist/ then reject_dict(200)
 request if ${url} ~= /mtop\.trip\.bus\.bushomepage/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.tfsug\.home/ then reject_dict(200)
+request if ${url} ~= /mtop\.trip\.traffic\.homepage\.gateway/ then reject_dict(200)
 
 [Script]
 http-response ^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.(?:fliggy\.crm\.screen\.availablesplashstrategies|trip\.badge\.query|trip\.search\.hotword\.rax|fliggy\.traveldetail\.ultron\.detail\.thirdscreen\.get|fliggy\.ssif\.pattern\.home)/[0-9.]+ script-path=https://raw.githubusercontent.com/xingjiu29/Fliggy/refs/heads/main/Fliggy.js, requires-body=true, binary-body-mode=false, timeout=30, tag=飞猪去广告
