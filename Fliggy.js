@@ -37,14 +37,15 @@ function utf8enc(str) {
   for (var i = 0; i < s.length; i++) a.push(s.charCodeAt(i));
   return a;
 }
-function dropByText(root, words) {
+function dropByText(root, words, limit) {
+  if (!limit) limit = 2500;
   (function walk(o, d) {
     if (!o || typeof o !== "object" || d > 10) return;
     if (Array.isArray(o)) {
       for (var i = o.length - 1; i >= 0; i--) {
         var s = JSON.stringify(o[i]);
         var hit = false;
-        if (s && s.length < 2500) {
+        if (s && s.length < limit) {
           for (var k = 0; k < words.length; k++) {
             if (s.indexOf(words[k]) >= 0) { hit = true; break; }
           }
@@ -95,7 +96,7 @@ if (/mtop\.trip\.search\.hotword\.rax/.test(url)) {
   j.data = [];
 }
 if (/thirdscreen\.get/.test(url) && j.data) {
-  dropByText(j.data, ["看了又看"]);
+  dropByText(j.data, ["看了又看"], 60000);
 }
 if (/ssif\.pattern\.home/.test(url) && j.data && j.data.hierarchy) {
   var hi = j.data.hierarchy;
@@ -110,6 +111,15 @@ if (/ssif\.pattern\.home/.test(url) && j.data && j.data.hierarchy) {
     Object.keys(j.data.dataSourceResult).forEach(function (k) {
       if (/guessyoulike|guess_you_like/i.test(k)) delete j.data.dataSourceResult[k];
     });
+  }
+}
+if (/myzonemiscnew/.test(url) && j.data && j.data.newData) {
+  var nd = j.data.newData;
+  if (nd.couponInfo && Array.isArray(nd.couponInfo.couponList)) {
+    nd.couponInfo.couponList = [];
+  }
+  if (nd.coupon365 && Array.isArray(nd.coupon365.couponList)) {
+    nd.coupon365.couponList = [];
   }
 }
 $done({ body: b64enc(utf8enc(JSON.stringify(j))) });
