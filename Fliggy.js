@@ -44,7 +44,7 @@ function dropByText(root, words) {
       for (var i = o.length - 1; i >= 0; i--) {
         var s = JSON.stringify(o[i]);
         var hit = false;
-        if (s && s.length < 2000) {
+        if (s && s.length < 2500) {
           for (var k = 0; k < words.length; k++) {
             if (s.indexOf(words[k]) >= 0) { hit = true; break; }
           }
@@ -55,6 +55,44 @@ function dropByText(root, words) {
       return;
     }
     Object.keys(o).forEach(function (k) { walk(o[k], d + 1); });
+  })(root, 0);
+  return root;
+}
+var SUBPAGE = [
+  "品牌闪促", "特价酒店", "特价机票", "找优惠", "猜你喜欢",
+  "飞行挑战", "小助手", "出发灵感", "城市热销", "租车指南",
+  "更多出行", "双截棍", "回旋镖", "低价地图", "出行指南",
+  "新客专享", "早鸟", "专属低价", "省钱专区", "热销推荐",
+  "热门旅行攻略", "爆款直播", "跨年住好房", "省钱推荐", "特惠",
+  "推广", "返现", "优惠券包"
+];
+var BANNER_KEY = /banner|swiper|carousel|brickList|advList|topBanner|headBanner|floatLayer/i;
+function stripBannerModules(root) {
+  (function walk(o, d) {
+    if (!o || typeof o !== "object" || d > 8) return;
+    if (Array.isArray(o)) {
+      for (var i = o.length - 1; i >= 0; i--) walk(o[i], d + 1);
+      return;
+    }
+    Object.keys(o).forEach(function (k) {
+      var v = o[k];
+      if (Array.isArray(v) && BANNER_KEY.test(k)) {
+        o[k] = [];
+        return;
+      }
+      if (Array.isArray(v)) {
+        for (var i = v.length - 1; i >= 0; i--) {
+          var s = JSON.stringify(v[i]);
+          if (s && s.length < 3000 && BANNER_KEY.test(s) && /imgUrl|image|picUrl|coverUrl/i.test(s)) {
+            v.splice(i, 1);
+          } else {
+            walk(v[i], d + 1);
+          }
+        }
+        return;
+      }
+      walk(v, d + 1);
+    });
   })(root, 0);
   return root;
 }
@@ -73,11 +111,26 @@ if (/mtop\.trip\.badge\.query/.test(url)) {
 if (/mtop\.trip\.search\.hotword\.rax/.test(url)) {
   j.data = [];
 }
+if (/myzonemiscnew/.test(url) && j.data && j.data.newData) {
+  var nd = j.data.newData;
+  delete nd.coupon365;
+  delete nd.h5IframeCards;
+  if (nd.memberInfoV4 && typeof nd.memberInfoV4 === "object") {
+    Object.keys(nd.memberInfoV4).forEach(function (k) {
+      if (/welfare|benefit|coupon|promo|activity/i.test(k)) delete nd.memberInfoV4[k];
+    });
+  }
+}
 if (/thirdscreen\.get/.test(url) && j.data) {
   dropByText(j.data, ["看了又看"]);
 }
 if (/mtop\.trip\.hotel\.recommend/.test(url) && j.data) {
   dropByText(j.data, ["为你推荐", "天天特惠"]);
+}
+var PAGE_RE = /hotel\.hotelhome|hotel\.hotelsearchv2|hotel\.home\.hotrecommend|train\.homepage|train\.listsearch|flight\.listingsearch|traffic\.homepage\.gateway|tfsug\.|cheap\.flight\.suggest|guide\.pattern\.route|ftaxi\.promotion|cross\.home|pageresources|popresource/;
+if (PAGE_RE.test(url) && j.data) {
+  dropByText(j.data, SUBPAGE);
+  stripBannerModules(j.data);
 }
 if (/ssif\.pattern\.home/.test(url) && j.data && j.data.hierarchy) {
   var hi = j.data.hierarchy;
@@ -93,5 +146,7 @@ if (/ssif\.pattern\.home/.test(url) && j.data && j.data.hierarchy) {
       if (/guessyoulike|guess_you_like/i.test(k)) delete j.data.dataSourceResult[k];
     });
   }
+  dropByText(j.data, SUBPAGE);
+  stripBannerModules(j.data);
 }
-$done({ body: b64enc(utf8enc(JSON.stringify(j))) });
+$done({ body: b64enc(utf8enc(JSON.stringify(j))) })
