@@ -137,11 +137,15 @@ if (/mtop\.trip\.search\.hotword\.rax/.test(url)) {
   j.data = [];
 }
 if (/myzonemiscnew/.test(url) && j.data && j.data.newData) {
-  var KEEP = ["memberInfo", "memberInfoV4", "myOrderInfoList", "myZoneToolList",
-    "myZoneToolExpandIcons", "myWallet", "sectionList", "orderVerticalItemList",
-    "globalFpt", "disaster", "homepageUrl", "zoneAb", "crowdFlagList"];
-  Object.keys(j.data.newData).forEach(function (k) {
-    if (KEEP.indexOf(k) < 0) delete j.data.newData[k];
+  var nd = j.data.newData;
+  var EMPTY = ["coupon365", "couponInfo", "h5IframeCards", "myZoneAssetToolVO", "myZoneToolV3"];
+  EMPTY.forEach(function (k) {
+    var v = nd[k];
+    if (v === undefined) return;
+    if (Array.isArray(v)) nd[k] = [];
+    else if (v && typeof v === "object") {
+      Object.keys(v).forEach(function (kk) { delete v[kk]; });
+    }
   });
 }
 if (/thirdscreen\.get/.test(url) && j.data) {
@@ -150,7 +154,7 @@ if (/thirdscreen\.get/.test(url) && j.data) {
 if (/mtop\.trip\.hotel\.recommend/.test(url) && j.data) {
   dropByText(j.data, ["为你推荐", "天天特惠"]);
 }
-var PAGE_RE = /hotel\.hotelhome|hotel\.hotelsearchv2|hotel\.home\.hotrecommend|train\.homepage|train\.listsearch|flight\.listingsearch|traffic\.homepage\.gateway|tfsug\.|cheap\.flight\.suggest|guide\.pattern\.route|ftaxi\.promotion|cross\.home|pageresources|popresource/;
+var PAGE_RE = /serverless\.api\.gateway|fcecore\.api\.mget|tfsug\.home|hotel\.hotelhome|hotel\.hotelsearchv2|hotel\.home\.hotrecommend|train\.homepage|train\.listsearch|flight\.listingsearch|traffic\.homepage\.gateway|tfsug\.|cheap\.flight\.suggest|guide\.pattern\.route|ftaxi\.promotion|cross\.home|pageresources|popresource/;
 if (PAGE_RE.test(url) && j.data) {
   dropByText(j.data, SUBPAGE);
   stripBannerModules(j.data);
