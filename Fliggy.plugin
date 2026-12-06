@@ -25,10 +25,8 @@ request if ${url} ~= /mtop\.trip\.hotel\.hotelhome/ then reject_dict(200)
 request if ${url} ~= /mtop\.trip\.train\.coupon/ then reject_dict(200)
 request if ${url} ~= /mtop\.trip\.train\.queryrecommendroute/ then reject_dict(200)
 request if ${url} ~= /mtop\.fliggy\.recommend\.common\.guess\.tab\.feeds/ then reject_dict(200)
-
 request if ${url} ~= /mtop\.trip\.tfsug\.home\.topbanner/ then reject_dict(200)
 request if ${url} ~= /mtop\.trip\.traffic\.prefetchresource/ then reject_dict(200)
-
 request if ${url} ~= /mtop\.trip\.train\.homepage/ then reject_dict(200)
 
 [Script]
