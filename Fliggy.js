@@ -112,4 +112,4 @@ if (/ssif\.pattern\.home/.test(url) && j.data && j.data.hierarchy) {
     });
   }
 }
-$done({ body: b64enc(utf8enc(JSON.stringify(j))) }
+$done({ body: b64enc(utf8enc(JSON.stringify(j))) });
