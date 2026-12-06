@@ -59,6 +59,26 @@ function dropByText(root, words, limit) {
   })(root, 0);
   return root;
 }
+function removeByTitle(root, target) {
+  var removed = 0;
+  (function walk(o) {
+    if (!o || typeof o !== "object") return;
+    if (Array.isArray(o)) {
+      for (var i = o.length - 1; i >= 0; i--) {
+        var el = o[i];
+        if (el && typeof el === "object" && el.title === target) {
+          o.splice(i, 1);
+          removed++;
+        } else {
+          walk(el);
+        }
+      }
+      return;
+    }
+    Object.keys(o).forEach(function (k) { walk(o[k]); });
+  })(root);
+  return removed;
+}
 function bodyToString(bodyRaw) {
   if (bodyRaw === null || bodyRaw === undefined) return "";
   if (typeof bodyRaw === "string") return bodyRaw.replace(/^\s+|\s+$/g, "");
@@ -96,7 +116,7 @@ if (/mtop\.trip\.search\.hotword\.rax/.test(url)) {
   j.data = [];
 }
 if (/thirdscreen\.get/.test(url) && j.data) {
-  dropByText(j.data, ["看了又看"], 60000);
+  removeByTitle(j.data, "看了又看");
 }
 if (/ssif\.pattern\.home/.test(url) && j.data && j.data.hierarchy) {
   var hi = j.data.hierarchy;
@@ -111,15 +131,6 @@ if (/ssif\.pattern\.home/.test(url) && j.data && j.data.hierarchy) {
     Object.keys(j.data.dataSourceResult).forEach(function (k) {
       if (/guessyoulike|guess_you_like/i.test(k)) delete j.data.dataSourceResult[k];
     });
-  }
-}
-if (/myzonemiscnew/.test(url) && j.data && j.data.newData) {
-  var nd = j.data.newData;
-  if (nd.couponInfo && Array.isArray(nd.couponInfo.couponList)) {
-    nd.couponInfo.couponList = [];
-  }
-  if (nd.coupon365 && Array.isArray(nd.coupon365.couponList)) {
-    nd.coupon365.couponList = [];
   }
 }
 $done({ body: b64enc(utf8enc(JSON.stringify(j))) });
