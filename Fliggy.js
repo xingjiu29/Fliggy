@@ -66,7 +66,7 @@ var SUBPAGE = [
   "热门旅行攻略", "爆款直播", "跨年住好房", "省钱推荐",
   "精品民宿", "特价民宿", "亲子出游", "旅居好房", "精品套餐",
   "热销精选", "元旦飞", "机酒联订", "出行返现", "大牌专区",
-  "城市热销车型", "从", "出行"
+  "城市热销车型"
 ];
 var BANNER_KEY = /banner|swiper|carousel|brickList|advList|topBanner|headBanner|floatLayer/i;
 function stripBannerModules(root) {
@@ -98,11 +98,34 @@ function stripBannerModules(root) {
   })(root, 0);
   return root;
 }
+function bodyToString(bodyRaw) {
+  if (bodyRaw === null || bodyRaw === undefined) return "";
+  if (typeof bodyRaw === "string") {
+    return bodyRaw.replace(/^\s+|\s+$/g, "");
+  }
+  if (typeof bodyRaw === "object") {
+    if (typeof bodyRaw.length === "number") {
+      var bytes = [];
+      for (var i = 0; i < bodyRaw.length; i++) bytes.push(bodyRaw[i] & 0xff);
+      return utf8dec(bytes).replace(/^\s+|\s+$/g, "");
+    }
+    try { return JSON.stringify(bodyRaw); } catch (e) { return ""; }
+  }
+  return String(bodyRaw);
+}
 var url = $request.url;
-var raw = ($response.body || "").trim();
-var text = raw.charAt(0) === "{" ? raw : utf8dec(b64dec(raw));
+var raw = bodyToString($response.body);
+var text = raw;
+if (text.charAt(0) !== "{" && text.charAt(0) !== "[") {
+  text = utf8dec(b64dec(text));
+}
 var j;
-try { j = JSON.parse(text); } catch (e) { $done({}); throw new Error("parse"); }
+try {
+  j = JSON.parse(text);
+} catch (e) {
+  $done({});
+  throw new Error("parse");
+}
 if (/availablesplashstrategies/.test(url)) {
   j.data = { ctx: { strategyMessages: [] } };
   j.ret = ["SUCCESS::调用成功"];
@@ -114,8 +137,12 @@ if (/mtop\.trip\.search\.hotword\.rax/.test(url)) {
   j.data = [];
 }
 if (/myzonemiscnew/.test(url) && j.data && j.data.newData) {
-  delete j.data.newData.couponInfo;
-  delete j.data.newData.coupon365;
+  var KEEP = ["memberInfo", "memberInfoV4", "myOrderInfoList", "myZoneToolList",
+    "myZoneToolExpandIcons", "myWallet", "sectionList", "orderVerticalItemList",
+    "globalFpt", "disaster", "homepageUrl", "zoneAb", "crowdFlagList"];
+  Object.keys(j.data.newData).forEach(function (k) {
+    if (KEEP.indexOf(k) < 0) delete j.data.newData[k];
+  });
 }
 if (/thirdscreen\.get/.test(url) && j.data) {
   dropByText(j.data, ["看了又看"]);
