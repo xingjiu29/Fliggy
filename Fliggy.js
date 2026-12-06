@@ -94,5 +94,22 @@ if (/mtop\.trip\.badge\.query/.test(url)) {
 if (/mtop\.trip\.search\.hotword\.rax/.test(url)) {
   j.data = [];
 }
+if (/thirdscreen\.get/.test(url) && j.data) {
+  dropByText(j.data, ["看了又看"]);
+}
+if (/ssif\.pattern\.home/.test(url) && j.data && j.data.hierarchy) {
+  var hi = j.data.hierarchy;
+  var st = hi.structure || {};
+  var kids = st[hi.root] || [];
+  st[hi.root] = kids.filter(function (id) { return !/guess/i.test(id); });
+  Object.keys(st).forEach(function (k) {
+    if (/guess_you_like|guessyoulike|guess_item/i.test(k)) delete st[k];
+  });
+  hi.structure = st;
+  if (j.data.dataSourceResult) {
+    Object.keys(j.data.dataSourceResult).forEach(function (k) {
+      if (/guessyoulike|guess_you_like/i.test(k)) delete j.data.dataSourceResult[k];
+    });
+  }
 }
 $done({ body: b64enc(utf8enc(JSON.stringify(j))) });
