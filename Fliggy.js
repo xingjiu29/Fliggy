@@ -63,8 +63,10 @@ var SUBPAGE = [
   "飞行挑战", "小助手", "出发灵感", "城市热销", "租车指南",
   "更多出行", "双截棍", "回旋镖", "低价地图", "出行指南",
   "新客专享", "早鸟", "专属低价", "省钱专区", "热销推荐",
-  "热门旅行攻略", "爆款直播", "跨年住好房", "省钱推荐", "特惠",
-  "推广", "返现", "优惠券包"
+  "热门旅行攻略", "爆款直播", "跨年住好房", "省钱推荐",
+  "精品民宿", "特价民宿", "亲子出游", "旅居好房", "精品套餐",
+  "热销精选", "元旦飞", "机酒联订", "出行返现", "大牌专区",
+  "城市热销车型", "从", "出行"
 ];
 var BANNER_KEY = /banner|swiper|carousel|brickList|advList|topBanner|headBanner|floatLayer/i;
 function stripBannerModules(root) {
@@ -112,14 +114,8 @@ if (/mtop\.trip\.search\.hotword\.rax/.test(url)) {
   j.data = [];
 }
 if (/myzonemiscnew/.test(url) && j.data && j.data.newData) {
-  var nd = j.data.newData;
-  delete nd.coupon365;
-  delete nd.h5IframeCards;
-  if (nd.memberInfoV4 && typeof nd.memberInfoV4 === "object") {
-    Object.keys(nd.memberInfoV4).forEach(function (k) {
-      if (/welfare|benefit|coupon|promo|activity/i.test(k)) delete nd.memberInfoV4[k];
-    });
-  }
+  delete j.data.newData.couponInfo;
+  delete j.data.newData.coupon365;
 }
 if (/thirdscreen\.get/.test(url) && j.data) {
   dropByText(j.data, ["看了又看"]);
@@ -149,4 +145,4 @@ if (/ssif\.pattern\.home/.test(url) && j.data && j.data.hierarchy) {
   dropByText(j.data, SUBPAGE);
   stripBannerModules(j.data);
 }
-$done({ body: b64enc(utf8enc(JSON.stringify(j))) })
+$done({ body: b64enc(utf8enc(JSON.stringify(j))) });
