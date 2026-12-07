@@ -37,26 +37,46 @@ function utf8enc(str) {
   for (var i = 0; i < s.length; i++) a.push(s.charCodeAt(i));
   return a;
 }
-function dropByText(root, words) {
-  (function walk(o, d) {
-    if (!o || typeof o !== "object" || d > 10) return;
-    if (Array.isArray(o)) {
-      for (var i = o.length - 1; i >= 0; i--) {
-        var s = JSON.stringify(o[i]);
-        var hit = false;
-        if (s && s.length < 2500) {
-          for (var k = 0; k < words.length; k++) {
-            if (s.indexOf(words[k]) >= 0) { hit = true; break; }
-          }
-        }
-        if (hit) o.splice(i, 1);
-        else walk(o[i], d + 1);
+var BLOCK = [
+  "飞猪榜单", "演出赛事", "演出·赛事", "猜你喜欢", "爆款直播",
+  "天天特惠", "特价机票", "特价酒店", "品牌闪促", "热门旅行攻略",
+  "跨年住好房", "飞猪新人大专区", "新人专区", "超值福利", "目的地大赏"
+];
+function hasBlockWord(o) {
+  var s = JSON.stringify(o);
+  if (!s) return false;
+  for (var i = 0; i < BLOCK.length; i++) {
+    if (s.indexOf(BLOCK[i]) >= 0) return true;
+  }
+  return false;
+}
+function pruneDsl(j) {
+  var data = j.data || {};
+  var map = data.data;
+  var removed = [];
+  if (map && typeof map === "object" && !Array.isArray(map)) {
+    Object.keys(map).forEach(function (k) {
+      if (/guess_you_like|guessyoulike|guess_item/i.test(k) || hasBlockWord(map[k])) {
+        delete map[k];
+        removed.push(k);
       }
-      return;
-    }
-    Object.keys(o).forEach(function (k) { walk(o[k], d + 1); });
-  })(root, 0);
-  return root;
+    });
+  }
+  if (removed.length && data.hierarchy && data.hierarchy.structure) {
+    var st = data.hierarchy.structure;
+    Object.keys(st).forEach(function (k) {
+      if (Array.isArray(st[k])) {
+        st[k] = st[k].filter(function (id) { return removed.indexOf(id) < 0; });
+      }
+      if (removed.indexOf(k) >= 0) delete st[k];
+    });
+  }
+  if (removed.length && data.dataSourceResult) {
+    Object.keys(data.dataSourceResult).forEach(function (k) {
+      if (hasBlockWord(data.dataSourceResult[k])) delete data.dataSourceResult[k];
+    });
+  }
+  return j;
 }
 function removeByTitle(root, target) {
   (function walk(o) {
@@ -111,21 +131,8 @@ if (/mtop\.trip\.search\.hotword\.rax/.test(url)) {
 }
 if (/thirdscreen\.get/.test(url) && j.data) {
   removeByTitle(j.data, "看了又看");
-  dropByText(j.data, ["看了又看"]);
 }
-if (/ssif\.pattern\.home/.test(url) && j.data && j.data.hierarchy) {
-  var hi = j.data.hierarchy;
-  var st = hi.structure || {};
-  var kids = st[hi.root] || [];
-  st[hi.root] = kids.filter(function (id) { return !/guess/i.test(id); });
-  Object.keys(st).forEach(function (k) {
-    if (/guess_you_like|guessyoulike|guess_item/i.test(k)) delete st[k];
-  });
-  hi.structure = st;
-  if (j.data.dataSourceResult) {
-    Object.keys(j.data.dataSourceResult).forEach(function (k) {
-      if (/guessyoulike|guess_you_like/i.test(k)) delete j.data.dataSourceResult[k];
-    });
-  }
+if (/ssif\.pattern\.home|guide\.pattern\.route/.test(url) && j.data) {
+  pruneDsl(j);
 }
 $done({ body: b64enc(utf8enc(JSON.stringify(j))) });
