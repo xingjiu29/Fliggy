@@ -38,8 +38,7 @@ request if ${url} ~= /mtop\.trip\.ftaxi\.promotion\.cards\.suggest/ then reject_
 request if ${url} ~= /mtop\.trip\.hotel\.recommend/ then reject_dict(200)
 
 [Script]
-http-request ^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.trip\.fcecore\.api\.mget script-path=https://raw.githubusercontent.com/xingjiu29/Fliggy/refs/heads/main/Fliggy_req.js, requires-body=true, binary-body-mode=false, timeout=30, tag=首页mget分流
-http-response ^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.(?:fliggy\.crm\.screen\.availablesplashstrategies|trip\.badge\.query|trip\.search\.hotword\.rax|fliggy\.traveldetail\.ultron\.detail\.thirdscreen\.get|fliggy\.ssif\.pattern\.home)/[0-9.]+ script-path=https://raw.githubusercontent.com/xingjiu29/Fliggy/refs/heads/main/Fliggy.js, requires-body=true, binary-body-mode=false, timeout=30, tag=飞猪去广告
+http-response ^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.(?:fliggy\.crm\.screen\.availablesplashstrategies|trip\.badge\.query|trip\.search\.hotword\.rax|fliggy\.traveldetail\.ultron\.detail\.thirdscreen\.get|fliggy\.ssif\.pattern\.home|fliggy\.guide\.pattern\.route)/[0-9.]+ script-path=https://raw.githubusercontent.com/xingjiu29/Fliggy/refs/heads/main/Fliggy.js, requires-body=true, binary-body-mode=false, timeout=30, tag=飞猪去广告
 
 [MitM]
 hostname = acs.m.taobao.com
