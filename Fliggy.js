@@ -58,6 +58,21 @@ function dropByText(root, words) {
   })(root, 0);
   return root;
 }
+function removeByTitle(root, target) {
+  (function walk(o) {
+    if (!o || typeof o !== "object") return;
+    if (Array.isArray(o)) {
+      for (var i = o.length - 1; i >= 0; i--) {
+        var el = o[i];
+        if (el && typeof el === "object" && el.title === target) o.splice(i, 1);
+        else walk(el);
+      }
+      return;
+    }
+    Object.keys(o).forEach(function (k) { walk(o[k]); });
+  })(root);
+  return root;
+}
 function bodyToString(bodyRaw) {
   if (bodyRaw === null || bodyRaw === undefined) return "";
   if (typeof bodyRaw === "string") return bodyRaw.replace(/^\s+|\s+$/g, "");
@@ -95,6 +110,7 @@ if (/mtop\.trip\.search\.hotword\.rax/.test(url)) {
   j.data = [];
 }
 if (/thirdscreen\.get/.test(url) && j.data) {
+  removeByTitle(j.data, "看了又看");
   dropByText(j.data, ["看了又看"]);
 }
 if (/ssif\.pattern\.home/.test(url) && j.data && j.data.hierarchy) {
