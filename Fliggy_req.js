@@ -38,13 +38,16 @@ var pos = decoded.indexOf("data=");
 if (pos >= 0) {
   try { decoded = decodeURIComponent(decoded.slice(pos + 5)); } catch (e) {}
 }
-var HOME = /TRIPHomeData|TripHomeData|HomeDataHelper/i;
+var HOME = /TRIPHomeDataHelper/;
 var SEARCH = /SearchResult|searchResult|FlightList|HotelList|listsearch|srpData/i;
 if (HOME.test(decoded) && !SEARCH.test(decoded)) {
+  var payload = JSON.stringify({ code: 200, data: {}, ret: ["SUCCESS::调用成功"], v: "1.0" });
   $done({
-    status: 200,
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code: 200, data: {}, ret: ["SUCCESS::调用成功"], v: "1.0" })
+    response: {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+      body: payload
+    }
   });
 } else {
   $done({});
